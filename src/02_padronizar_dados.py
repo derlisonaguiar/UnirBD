@@ -1,0 +1,74 @@
+import pandas as pd # IMPORTA A BIBLIOTECA PANDAS PARA MANIPULAÇÃO DE DADOS EM DATAFRAMES ##
+import unicodedata # IMPORTA A BIBLIOTECA UNICODEDATA PARA MANIPULAÇÃO DE CARACTERES ACENTUADOS ##
+import re # IMPORTA A BIBLIOTECA RE PARA EXPRESSÕES REGULARES, USADA NA LIMPEZA DE TEXTO ##
+
+
+## ========================================= ##
+## FUNÇÃO: PADRONIZAR TEXTO (NOME)           ##
+## ========================================= ##
+def padronizar_nome(texto):
+    
+    ## VERIFICA SE É VALOR NULO ##
+    ## SE O VALOR FOR NULO (NA), A FUNÇÃO VAI RETORNAR O MESMO VALOR NULO, IGNORANDO A PADRONIZAÇÃO. ##
+    if pd.isna(texto):
+        return texto
+    
+    ## CONVERTE PARA STRING, REMOVE ESPAÇOS E COLOCA EM MAIÚSCULO ##
+    ## ESSA ETAPA GARANTE QUE O TEXTO ESTEJA EM UM FORMATO PADRONIZADO,
+    texto = str(texto).strip().upper() ## REMOVER ESPAÇOS EM BRANCO E CONVERTER PARA MAIÚSCULO ##
+    
+    ## PROTEGER A LETRA Ç ##
+    ## ESSA ETAPA É IMPORTANTE PARA GARANTIR QUE A LETRA Ç SEJA MANTIDA DURANTE O PROCESSO DE REMOÇÃO DE ACENTOS,
+    texto = texto.replace("Ç", "##CEDILHA##") ## SUBSTITUI A LETRA Ç POR UM MARCADOR TEMPORÁRIO PARA PROTEGÊ-LA DURANTE A REMOÇÃO DE ACENTOS ##
+    
+    ## REMOVER ACENTOS ##
+     ## A NORMALIZAÇÃO NFKD SEPARA OS CARACTERES ACENTUADOS EM SEUS COMPONENTES (LETRA BASE + ACENTO), E A ENCODE/DECODE REMOVE OS ACENTOS, MANTENDO APENAS AS LETRAS. ##
+    texto = unicodedata.normalize('NFKD', texto)
+    texto = texto.encode('ASCII', 'ignore').decode('ASCII')
+    
+    ## RESTAURAR Ç ##
+    ## APÓS REMOVER OS ACENTOS, SUBSTITUI O MARCADOR TEMPORÁRIO DE VOLTA PARA A LETRA Ç, GARANTINDO QUE ELA SEJA MANTIDA NO TEXTO FINAL. ##
+    texto = texto.replace("##CEDILHA##", "Ç")
+    
+    ## REMOVER CARACTERES ESPECIAIS (MANTER LETRAS, Ç E ESPAÇO) ##
+    ## ESSA ETAPA REMOVE QUALQUER CARACTERE QUE NÃO SEJA UMA LETRA MAIÚSCULA, A LETRA Ç OU ESPAÇO, GARANTINDO QUE O TEXTO FINAL ESTEJA LIMPO E PADRONIZADO. ##
+    texto = re.sub(r'[^A-ZÇ\s]', '', texto)
+    
+    ## REMOVER ESPAÇOS DUPLOS ##
+    ##  ESSA ETAPA SUBSTITUI QUALQUER SEQUÊNCIA DE ESPAÇOS DUPLOS POR UM ÚNICO ESPAÇO, GARANTINDO QUE O TEXTO FINAL NÃO TENHA ESPAÇOS EXCESSIVOS. ##
+    texto = re.sub(r'\s+', ' ', texto)
+    
+    ## RETORNAR TEXTO PADRONIZADO ##
+    return texto.strip()
+
+
+## ========================================= ##
+## FUNÇÃO PRINCIPAL                          ##
+## ========================================= ##
+
+## ESTA FUNÇÃO LÊ O BANCO DE DADOS UNIFICADO, APLICA A PADRONIZAÇÃO NA COLUNA "NOME" (SE EXISTIR) E SALVA UM NOVO ARQUIVO COM OS NOMES PADRONIZADOS. ##
+def main():
+    
+    ## LER BANCO UNIFICADO ##
+    df = pd.read_csv("01_banco_unificado.csv", sep=",")
+    
+    ## VERIFICA SE A COLUNA EXISTE ##
+    if "NOME" in df.columns:
+        
+        ## APLICAR PADRONIZAÇÃO ##
+        df["NOME"] = df["NOME"].apply(padronizar_nome)
+        
+        ## SALVAR NOVO ARQUIVO ##
+        df.to_csv("02_banco_padronizado.csv", index=False)
+        
+        print("NOMES PADRONIZADOS COM SUCESSO.")
+    
+    else:
+        print("COLUNA 'NOME' NÃO ENCONTRADA.")
+
+
+## EXECUÇÃO DO PROGRAMA ##
+
+## SE VOCÊ ESTIVER USANDO UM AMBIENTE DE DESENVOLVIMENTO COMO O JUPYTER NOTEBOOK, VOCÊ PODE CHAMAR A FUNÇÃO main() DIRETAMENTE, SEM PRECISAR DESTA LINHA. SE ESTIVER USANDO UM AMBIENTE DE DESENVOLVIMENTO COMO O PYTHON SCRIPT, MANTENHA ESTA LINHA PARA GARANTIR QUE O PROGRAMA SEJA EXECUTADO CORRETAMENTE. ESSA LINHA VERIFICA SE O PROGRAMA ESTÁ SENDO EXECUTADO DIRETAMENTE (EM VEZ DE IMPORTADO COMO MÓDULO) E CHAMA A FUNÇÃO main() PARA INICIAR O PROCESSO. ##
+if __name__ == "__main__":
+    main()
